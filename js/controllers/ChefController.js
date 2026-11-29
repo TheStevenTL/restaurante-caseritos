@@ -1,0 +1,127 @@
+import { Chef } from "../models/Chef.js";
+import { chefService } from "../services/ChefService.js";
+import { mostrarAlerta, mensajeError, escapeHtml } from "../shared/alertas.js";
+import { Paginador } from "../shared/Paginador.js";
+
+export class ChefController {
+  constructor() {
+    this.form = document.getElementById("formChef");
+    this.id = document.getElementById("chefId");
+    this.nombre = document.getElementById("chefNombre");
+    this.apellido = document.getElementById("chefApellido");
+    this.telefono = document.getElementById("chefTelefono");
+    this.tabla = document.getElementById("tablaChefs");
+    this.buscar = document.getElementById("buscarChef");
+    this.titulo = document.getElementById("tituloFormChef");
+    this.btnCancelar = document.getElementById("btnCancelarChef");
+    this.datos = [];
+    this.paginador = new Paginador("paginacionChefs", 5);
+  }
+
+  async iniciar() {
+    this.telefono.addEventListener("input", () => {
+      this.telefono.value = this.telefono.value.replace(/\D/g, "").slice(0, 8);
+    });
+    this.form.addEventListener("submit", e => this.guardar(e));
+    this.form.addEventListener("reset", () => setTimeout(() => {
+      this.id.value = "";
+      this.titulo.textContent = "Nuevo chef";
+      this.btnCancelar.classList.add("d-none");
+    }, 0));
+    this.btnCancelar.addEventListener("click", () => this.limpiar());
+    this.buscar.addEventListener("input", () => { this.paginador.reset(); this.render(this.filtrar()); });
+    this.tabla.addEventListener("click", e => this.accionTabla(e));
+    await this.cargar();
+  }
+
+  async cargar() {
+    try {
+      this.datos = await chefService.listar();
+      this.render(this.datos);
+    } catch (error) {
+      mostrarAlerta("No se pudieron cargar los chefs.", "error", mensajeError(error));
+    }
+  }
+
+  filtrar() {
+    const q = this.buscar.value.trim().toLowerCase();
+    return this.datos.filter(x => `${x.nombre} ${x.apellido} ${x.telefono ?? ""}`.toLowerCase().includes(q));
+  }
+
+  render(datos) {
+    const pagina = this.paginador.paginar(datos);
+    if (!datos.length) {
+      this.tabla.innerHTML = `<tr><td colspan="5" class="empty-cell">No hay chefs para mostrar.</td></tr>`;
+      this.paginador.render(0, () => this.render(this.filtrar()));
+      return;
+    }
+
+    this.tabla.innerHTML = pagina.map(x => `
+      <tr>
+        <td>${x.id_chef}</td><td><strong>${escapeHtml(x.nombre)}</strong></td>
+        <td>${escapeHtml(x.apellido)}</td><td>${escapeHtml(x.telefono ?? "—")}</td>
+        <td><div class="actions">
+          <button class="icon-btn edit" data-action="editar" data-id="${x.id_chef}"><i class="bi bi-pencil-square"></i></button>
+          <button class="icon-btn delete" data-action="eliminar" data-id="${x.id_chef}"><i class="bi bi-trash3"></i></button>
+        </div></td>
+      </tr>
+    `).join("");
+    this.paginador.render(datos.length, () => this.render(this.filtrar()));
+  }
+
+  async guardar(e) {
+    e.preventDefault();
+    try {
+      const chef = new Chef(this.id.value ? Number(this.id.value) : null, this.nombre.value, this.apellido.value, this.telefono.value);
+      if (chef.idChef) {
+        await chefService.actualizar(chef.idChef, chef.toDatabase());
+        mostrarAlerta("Chef actualizado correctamente.");
+      } else {
+        await chefService.crear(chef.toDatabase());
+        mostrarAlerta("Chef registrado correctamente.");
+      }
+      this.limpiar();
+      await this.cargar();
+    } catch (error) {
+      mostrarAlerta("No se pudo guardar el chef.", "error", mensajeError(error));
+    }
+  }
+
+  accionTabla(e) {
+    const b = e.target.closest("button[data-action]");
+    if (!b) return;
+    const id = Number(b.dataset.id);
+    if (b.dataset.action === "editar") this.editar(id);
+    if (b.dataset.action === "eliminar") this.eliminar(id);
+  }
+
+  editar(id) {
+    const x = this.datos.find(i => i.id_chef === id);
+    if (!x) return;
+    this.id.value = x.id_chef;
+    this.nombre.value = x.nombre;
+    this.apellido.value = x.apellido;
+    this.telefono.value = x.telefono ?? "";
+    this.titulo.textContent = "Editar chef";
+    this.btnCancelar.classList.remove("d-none");
+  }
+
+  async eliminar(id) {
+    const x = this.datos.find(i => i.id_chef === id);
+    if (!confirm(`¿Eliminar al chef "${x?.nombre ?? ""} ${x?.apellido ?? ""}"?`)) return;
+    try {
+      await chefService.eliminar(id);
+      mostrarAlerta("Chef eliminado correctamente.");
+      await this.cargar();
+    } catch (error) {
+      mostrarAlerta("No se pudo eliminar el chef.", "error", mensajeError(error));
+    }
+  }
+
+  limpiar() {
+    this.form.reset();
+    this.id.value = "";
+    this.titulo.textContent = "Nuevo chef";
+    this.btnCancelar.classList.add("d-none");
+  }
+}

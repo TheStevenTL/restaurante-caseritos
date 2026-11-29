@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/componentes.css">
+
+  <title>Pedidos | Caseritos</title>
+</head>
+<body data-page="pedidos">
+  <div id="sidebar-root"></div>
+
+  <main class="main-content">
+    <div id="topbar-root"></div>
+    <div id="alertas-root" class="alertas-root"></div>
+
+    <div class="content-wrapper">
+
+      <section class="page-header">
+        <div><span class="eyebrow">CRUD</span><h2>Gestión de pedidos</h2><p>Crea pedidos y controla su estado durante la atención.</p></div>
+      </section>
+
+      <section class="panel-card mb-4">
+        <div class="panel-header"><div><span class="eyebrow">FORMULARIO</span><h4 id="tituloFormPedido">Nuevo pedido</h4></div></div>
+        <form id="formPedido" class="row g-3 align-items-end">
+          <input id="pedidoId" type="hidden">
+          <div class="col-md-6">
+            <label class="form-label" for="pedidoCliente">Cliente</label>
+            <select id="pedidoCliente" class="form-select" required><option value="">Cargando...</option></select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="pedidoEstado">Estado</label>
+            <select id="pedidoEstado" class="form-select" required>
+              <option value="pendiente">Pendiente</option>
+              <option value="preparando">Preparando</option>
+              <option value="listo">Listo</option>
+              <option value="entregado">Entregado</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+          </div>
+          <div class="col-md-3 form-actions">
+            <button class="btn btn-primary-custom w-100" type="submit"><i class="bi bi-plus-circle-fill"></i> Guardar pedido</button>
+          </div>
+          <div class="col-12">
+            <button id="btnCancelarPedido" class="btn btn-secondary-custom d-none" type="button">Cancelar edición</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel-card">
+        <div class="panel-header">
+          <div><span class="eyebrow">REGISTROS</span><h4>Pedidos</h4></div>
+          <div class="search-box"><i class="bi bi-search"></i><input id="buscarPedido" type="search" placeholder="Buscar pedido..."></div>
+        </div>
+        <div class="table-responsive">
+          <table class="table custom-table align-middle">
+            <thead><tr><th>ID</th><th>Cliente</th><th>Fecha</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+            <tbody id="tablaPedidos"><tr><td colspan="5" class="empty-cell">Cargando...</td></tr></tbody>
+          </table>
+        </div>
+          <div id="paginacionPedidos" class="pagination-bar"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <div id="modalConfirmacionRoot"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="js/pages/pedidos.js"></script>
+</body>
+</html>
